@@ -33,7 +33,7 @@ governance programs for Martin. It is not a certification claim.
   is the only unauthenticated path.
   The process `--actor` is bound at server start.
 - Pull requests and tagged releases run tests, race detection, vet, module
-  verification, and pinned `govulncheck` scanning with Go 1.26.6.
+  verification, and pinned `govulncheck` scanning with Go 1.26.12.
 
 ## Access model
 
