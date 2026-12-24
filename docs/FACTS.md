@@ -54,14 +54,16 @@ stores keep open writes.
 
 ## Magpie bridge
 
-Martin reads these legacy Magpie node types:
+Martin reads these Magpie records. Magpie writes each type with a `magpie.`
+prefix, such as `magpie.customer`, and wrote it without one before; Martin reads
+both, so a store that holds both gives one current record per ID:
 
 - `store.init` for users and roles;
 - `rbac.role` and `rbac.user` for subsequent access changes;
 - `customer` for current accounting-customer identity;
 - `invoice` for read-only invoice context.
 
-Other Magpie facts are ignored by Martin. Martin never emits a legacy Magpie
+Other Magpie facts are ignored by Martin. Martin never emits a Magpie
 node type.
 
 Customer links use `martin.customer-link.*`, not `shared.*`, because the merged

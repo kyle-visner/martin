@@ -31,8 +31,11 @@ func recordsErasure(nodes []jaybase.Node) bool {
 // holds the whole record and brings it back.
 func applyErased(st *State, node jaybase.Node) {
 	st.ErasedEvents++
-	id := node.EntityID
-	switch node.Type {
+	id, eventType := node.EntityID, node.Type
+	if record, ok := magpieRecordType(eventType); ok {
+		eventType = record
+	}
+	switch eventType {
 	case TypeOrganizationCreated, TypeOrganizationUpdated, TypeOrganizationArchived, TypeOrganizationMerged:
 		delete(st.Organizations, id)
 	case TypePersonCreated, TypePersonUpdated, TypePersonArchived, TypePersonMerged:

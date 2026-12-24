@@ -134,12 +134,18 @@ func TestTasksReportsAndSearch(t *testing.T) {
 }
 
 func TestMagpieBridgeAndRoleReuse(t *testing.T) {
+	for _, prefix := range []string{"", "magpie."} {
+		t.Run(prefix+"customer", func(t *testing.T) { testMagpieBridge(t, prefix) })
+	}
+}
+
+func testMagpieBridge(t *testing.T, prefix string) {
 	dir := t.TempDir()
 	raw, err := jaybase.OpenStore(dir)
 	if err != nil {
 		t.Fatal(err)
 	}
-	root := appendRaw(t, raw, "", "store.init", "", "store init", magpieEvent("init", map[string]any{
+	root := appendRaw(t, raw, "", prefix+"store.init", "", "store init", magpieEvent("init", map[string]any{
 		"roles": map[string]any{
 			"Owner":      map[string]any{"name": "Owner", "permissions": []string{"ledger:read"}},
 			"Sales Rep":  map[string]any{"name": "Sales Rep", "permissions": []string{"notes:read"}},
@@ -152,10 +158,10 @@ func TestMagpieBridgeAndRoleReuse(t *testing.T) {
 		},
 		"settings": map[string]string{"accounting_basis": "cash"},
 	}))
-	root = appendRaw(t, raw, root, "customer", "cust:acme", "customer upsert", magpieEvent("customer.upsert", map[string]any{
+	root = appendRaw(t, raw, root, prefix+"customer", "cust:acme", "customer upsert", magpieEvent("customer.upsert", map[string]any{
 		"customer": map[string]any{"id": "cust:acme", "name": "Acme Books"},
 	}))
-	_ = appendRaw(t, raw, root, "invoice", "inv:1", "invoice create", magpieEvent("invoice.create", map[string]any{
+	_ = appendRaw(t, raw, root, prefix+"invoice", "inv:1", "invoice create", magpieEvent("invoice.create", map[string]any{
 		"invoice": map[string]any{
 			"id": "inv:1", "invoice_number": "1001", "customer_id": "cust:acme",
 			"invoice_date": "2026-07-20", "status": "open", "total_cents": 50000,
@@ -191,6 +197,31 @@ func TestMagpieBridgeAndRoleReuse(t *testing.T) {
 	}
 	if view.Link.ID != link.ID || view.Customer.Name != "Acme Books" || len(view.Invoices) != 1 {
 		t.Fatalf("combined customer view = %#v", view)
+	}
+}
+
+func TestMagpieRecordsFromBeforeAndAfterTheRename(t *testing.T) {
+	store, backend, ctx := newErasingStore(t)
+	put := func(eventType, id, name string) {
+		t.Helper()
+		st := loadState(t, store)
+		if _, err := store.appendAt(ctx, eventType, id, "customer upsert", magpieEvent("customer.upsert", map[string]any{
+			"customer": map[string]string{"id": id, "name": name},
+		}), st.Root); err != nil {
+			t.Fatal(err)
+		}
+	}
+	put("customer", "cust:old", "Old")
+	put("customer", "cust:both", "Before")
+	put("magpie.customer", "cust:both", "After")
+	put("magpie.customer", "cust:new", "New")
+	got := loadState(t, store).MagpieCustomers
+	if len(got) != 3 || got["cust:old"].Name != "Old" || got["cust:both"].Name != "After" || got["cust:new"].Name != "New" {
+		t.Fatalf("customers = %#v", got)
+	}
+	backend.erase(t, func(node jaybase.Node) bool { return node.Type == "magpie.customer" })
+	if got := loadState(t, store).MagpieCustomers; len(got) != 1 || got["cust:old"].Name != "Old" {
+		t.Fatalf("customers after erasure = %#v", got)
 	}
 }
 
