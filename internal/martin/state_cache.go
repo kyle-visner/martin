@@ -16,8 +16,9 @@ import (
 )
 
 const (
-	hostedStateCacheEnvelopeVersion   = 1
-	hostedStateMaterializationVersion = 1
+	hostedStateCacheEnvelopeVersion = 1
+	// Raise this when replaying the same events gives a different State.
+	hostedStateMaterializationVersion = 2
 )
 
 type hostedStateCache struct {

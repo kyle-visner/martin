@@ -196,6 +196,7 @@ func (s *Store) LoadState() (State, error) {
 		}
 		st.Root = node.Hash
 	}
+	dropErasedReferences(&st)
 	return st, nil
 }
 
@@ -228,6 +229,15 @@ replayAttempts:
 			}
 			return State{}, storageError(err)
 		}
+		if found && recordsErasure(nodes) {
+			// The checkpoint may hold what was erased, so it cannot be built on.
+			if err := s.stateCache.Invalidate(); err != nil {
+				return State{}, err
+			}
+			st = emptyState()
+			found = false
+			continue
+		}
 		for _, node := range nodes {
 			if err := s.applyNode(&st, node); err != nil {
 				if found {
@@ -253,6 +263,7 @@ replayAttempts:
 			}
 			return State{}, appErr(ErrIntegrity, "Jaybase incremental replay ended at %q instead of captured root %q", st.Root, targetRoot)
 		}
+		dropErasedReferences(&st)
 		if !found || len(nodes) > 0 {
 			_ = s.stateCache.Save(st)
 		}
@@ -315,6 +326,10 @@ func (s *Store) applyNode(st *State, node jaybase.Node) error {
 	if err != nil {
 		return storageError(err)
 	}
+	if isErasedPayload(payload) {
+		applyErased(st, node)
+		return nil
+	}
 	switch node.Type {
 	case TypeWorkspaceInitialized:
 		var workspace Workspace
@@ -334,13 +349,15 @@ func (s *Store) applyNode(st *State, node jaybase.Node) error {
 			return err
 		}
 		from, ok := st.Organizations[event.FromID]
-		if !ok {
+		if !ok && st.ErasedEvents == 0 {
 			return appErr(ErrIntegrity, "organization merge references unknown source %s", event.FromID)
 		}
-		from.Archived = true
-		from.ArchiveReason = event.Reason
-		from.MergedIntoID = event.IntoID
-		st.Organizations[event.FromID] = from
+		if ok {
+			from.Archived = true
+			from.ArchiveReason = event.Reason
+			from.MergedIntoID = event.IntoID
+			st.Organizations[event.FromID] = from
+		}
 		repointOrganization(st, event.FromID, event.IntoID)
 	case TypePersonCreated, TypePersonUpdated, TypePersonArchived:
 		var event entityPayload[Person]
@@ -354,13 +371,15 @@ func (s *Store) applyNode(st *State, node jaybase.Node) error {
 			return err
 		}
 		from, ok := st.People[event.FromID]
-		if !ok {
+		if !ok && st.ErasedEvents == 0 {
 			return appErr(ErrIntegrity, "person merge references unknown source %s", event.FromID)
 		}
-		from.Archived = true
-		from.ArchiveReason = event.Reason
-		from.MergedIntoID = event.IntoID
-		st.People[event.FromID] = from
+		if ok {
+			from.Archived = true
+			from.ArchiveReason = event.Reason
+			from.MergedIntoID = event.IntoID
+			st.People[event.FromID] = from
+		}
 		repointPerson(st, event.FromID, event.IntoID)
 	case TypeDealCreated, TypeDealAdvanced, TypeDealTouched, TypeDealWon, TypeDealLost, TypeDealReopened:
 		// Deal facts project from the event type and payload. martin.deal.reopened.v1
@@ -415,6 +434,10 @@ func (s *Store) applyMagpieNode(st *State, node jaybase.Node) error {
 	payload, err := s.db.NodePayload(node)
 	if err != nil {
 		return storageError(err)
+	}
+	if isErasedPayload(payload) {
+		applyErased(st, node)
+		return nil
 	}
 	var envelope magpieEnvelope
 	if err := json.Unmarshal(payload, &envelope); err != nil {

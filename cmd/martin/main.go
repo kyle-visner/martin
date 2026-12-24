@@ -115,6 +115,7 @@ func run(args []string, out io.Writer) error {
 				"organizations": len(state.Organizations), "people": len(state.People), "deals": len(state.Deals),
 				"activities": len(state.Activities), "tasks": len(state.Tasks), "customer_links": len(state.CustomerLinks),
 			},
+			"erased_events": state.ErasedEvents,
 		})
 	case "audit":
 		nodes, err := store.Audit(a.ctx)

@@ -92,6 +92,6 @@ different content is a conflict.
 When `MARTIN_CACHE_DIR` or `--cache-dir` is set, Martin may save an encrypted
 projection checkpoint and request only events after its recorded root. The
 checkpoint is bound to the normalized Jaybase origin and token, contains no
-authoritative facts, and is discarded automatically if it is corrupt or its
-root is no longer present. Cold replay from Jaybase remains the correctness
+authoritative facts, and is discarded automatically if it is corrupt, its
+root is no longer present, or facts were permanently erased after it was saved. Cold replay from Jaybase remains the correctness
 path.

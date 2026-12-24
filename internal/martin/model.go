@@ -200,7 +200,9 @@ type State struct {
 	MagpieCustomers map[string]MagpieCustomer `json:"magpie_customers"`
 	MagpieInvoices  map[string]MagpieInvoice  `json:"magpie_invoices"`
 	Imports         map[string]ImportReceipt  `json:"imports"`
-	Root            string                    `json:"root,omitempty"`
+	// ErasedEvents counts events whose contents were permanently erased.
+	ErasedEvents int    `json:"erased_events,omitempty"`
+	Root         string `json:"root,omitempty"`
 }
 
 func emptyState() State {
