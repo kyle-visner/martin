@@ -315,8 +315,7 @@ func (s *Store) appendAt(ctx Context, typ, entityID, command string, payload any
 }
 
 func (s *Store) applyNode(st *State, node jaybase.Node) error {
-	switch node.Type {
-	case "store.init", "rbac.role", "rbac.user", "customer", "invoice":
+	if _, ok := magpieRecordType(node.Type); ok {
 		return s.applyMagpieNode(st, node)
 	}
 	if !strings.HasPrefix(node.Type, "martin.") {
@@ -428,6 +427,18 @@ func (s *Store) applyNode(st *State, node jaybase.Node) error {
 		return appErr(ErrIntegrity, "unknown Martin event type %q in node %s", node.Type, node.Hash)
 	}
 	return nil
+}
+
+// magpieRecordType names the Magpie record that an event type holds, for the
+// ones Martin reads. Magpie writes "magpie.customer" where it wrote "customer"
+// before, and a store can hold both.
+func magpieRecordType(eventType string) (string, bool) {
+	record := strings.TrimPrefix(eventType, "magpie.")
+	switch record {
+	case "store.init", "rbac.role", "rbac.user", "customer", "invoice":
+		return record, true
+	}
+	return "", false
 }
 
 func (s *Store) applyMagpieNode(st *State, node jaybase.Node) error {
