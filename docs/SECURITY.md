@@ -18,10 +18,12 @@ governance programs for Martin. It is not a certification claim.
   `/v1/events` API rather than reading Jaybase data files directly.
 - Optional hosted projection checkpoints are AES-256-GCM encrypted, bound to
   the normalized origin and token, stored only under a private directory, and
-  discarded automatically when corrupt or orphaned.
+  discarded automatically when corrupt or orphaned. The first command after a
+  permanent erasure replaces the checkpoint, so it keeps no erased data.
 - Domain mutations select records by opaque ID, not fuzzy name matching.
 - Records are archived, canceled, merged, or superseded; there is no delete
-  path for CRM history.
+  path for CRM history in Martin. Events erased in the event store are replayed
+  as absent records.
 - Bulk imports require `(source, source_key)` and are digest-idempotent.
 - Audit output is metadata-only.
 - Snapshot refs use the `martin-` prefix and protect the complete shared root.
@@ -31,7 +33,7 @@ governance programs for Martin. It is not a certification claim.
   is the only unauthenticated path.
   The process `--actor` is bound at server start.
 - Pull requests and tagged releases run tests, race detection, vet, module
-  verification, and pinned `govulncheck` scanning with Go 1.26.6.
+  verification, and pinned `govulncheck` scanning with Go 1.26.12.
 
 ## Access model
 

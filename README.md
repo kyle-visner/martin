@@ -15,7 +15,7 @@ JSON imports. The CLI checks access and CRM invariants before appending an
 encrypted, immutable event to
 [Jaybase](https://github.com/kyle-visner/jaybase).
 
-Requires Go 1.26.6 or later. Earlier Go releases include known standard-library
+Requires Go 1.26.12 or later. Earlier Go releases include known standard-library
 vulnerabilities and must not be used to build release binaries:
 
 ```sh
@@ -111,7 +111,7 @@ Every open deal has exactly one pending next action.
 
 ## Build and verify
 
-Use Go 1.26.6 or later. From the repository root:
+Use Go 1.26.12 or later. From the repository root:
 
 ```sh
 go mod verify
@@ -338,7 +338,13 @@ caller to its allowed Martin actor ID. See [`docs/SECURITY.md`](docs/SECURITY.md
 - Money is integer minor units in the workspace's immutable ISO currency.
 - Business dates use `YYYY-MM-DD`; activity timestamps use RFC3339.
 - Mutations select records by ID, never fuzzy names.
-- Records are archived, canceled, merged, or superseded, never deleted.
+- Records are archived, canceled, merged, or superseded; Martin has no delete.
+- Stellar Jay's `eraser` role can permanently erase events. An erased record
+  leaves Martin, records that referred to it lose the reference, and an older
+  version never becomes current again. `doctor` shows the count as
+  `erased_events`.
+- A deal's events also hold its tasks and activities, and an import is one event
+  with every record in it. Erase those events too when they hold the data.
 - Emails are unique across active people, case-insensitively.
 - Organization domains are unique across active organizations.
 - Bulk imports require `(source, source_key)` and are replay-safe.

@@ -516,6 +516,7 @@ func (c *CRM) doctor() (map[string]any, error) {
 			"organizations": len(state.Organizations), "people": len(state.People), "deals": len(state.Deals),
 			"activities": len(state.Activities), "tasks": len(state.Tasks), "customer_links": len(state.CustomerLinks),
 		},
+		"erased_events": state.ErasedEvents,
 	}, nil
 }
 

@@ -23,7 +23,7 @@ directly. The CLI is the supported interface.
 
 ## Install
 
-Martin requires Go 1.26.6 or later. Earlier Go releases must not be used to
+Martin requires Go 1.26.12 or later. Earlier Go releases must not be used to
 build Martin release binaries. Install it from a repository checkout:
 
 ```sh
@@ -180,6 +180,8 @@ use JSON-object `structuredContent`; list tools wrap arrays in objects.
 - Generic `task create` is for relationship follow-up only. Do not attach
   generic tasks to deals.
 - Records are archived, canceled, merged, or superseded. There is no delete.
+  Permanent erasure of personal data happens in Stellar Jay; erased records and
+  references to them simply no longer appear.
 - Emails are unique across active people, case-insensitively.
 - Organization domains are unique across active organizations.
 - Customer links are explicit and one-to-one. Never fuzzy-match Magpie
